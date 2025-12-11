@@ -1,0 +1,272 @@
+<!-- Daniela Cruz Perez & Evelyn Nguyen (handled CSS)
+//*** CSC 351
+//*** 12-04-2024
+//*** Handles the payment process for the order. Dispays order summary and total cost. -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Checkout - Luigi's Italian Restaurant</title>
+  <style>
+    body {
+      font-family: Garamond, serif;
+      background-color: #f5f5f5;
+      margin: 0;
+    }
+    .container-box {  /* container styles */
+      max-width: 800px;
+      margin: 30px auto;
+      padding: 20px;
+      background: #2e7d32; /* Dark green background */
+      color: #fff;         /* White text */
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    #cartTable {  /* cart table styles */
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff; /* keep table white for readability */
+      color: #000;
+      margin-top: 15px;
+    }
+    #cartTable th, #cartTable td {
+      padding: 10px;
+      text-align: center;
+      border: 1px solid #ddd;
+    }
+    #cartTable th {
+      background-color: #333;
+      color: #fff;
+    }
+    #status-msg { /* status message style */
+      color: yellow;
+      margin-top: 10px;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container-box">
+    <h2 style="font-size: 40px; text-align: center; margin-top: 0;">
+      Luigi's Italian Restaurant
+    </h2>
+
+    <a href="http://localhost:3000/home">
+      <button type="button">Return to Homepage</button>
+    </a>
+
+    <form id="checkout-form" name="checkout" method="post">
+      <a href="http://localhost:3000/cart">
+        <button type="button">Back to Cart</button>
+      </a>
+
+      <h2>Order Summary</h2>
+      <table id="cartTable" border="1">
+        <tr></tr>
+      </table>
+
+      <script>
+        // Load cart items from server and populate the checkout table
+        async function loadCart() {
+          const table = document.getElementById("cartTable");
+          const form = document.getElementById("checkout-form");
+
+          const res = await fetch("/api/cart");
+          const cartItems = await res.json();
+          let total = 0.0;
+
+          // Table header
+          table.innerHTML = `
+            <tr>
+              <th>Item</th>
+              <th>Price</th>
+              <th>Quantity</th>
+            </tr>
+          `;
+
+          // Input cart food items in table rows for Order Summary
+          cartItems.forEach((item) => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+              <td>${item.name}</td>
+              <td>${item.price}</td>
+              <td>${item.quantity}</td>
+            `;
+            table.appendChild(row);
+            total += item.price * item.quantity;
+          });
+
+          // Subtotal
+          const addTotal = document.createElement("tr");
+          addTotal.innerHTML = `
+            <td><b>Subtotal</b></td>
+            <td colspan="2"><b>$${total.toFixed(2)}</b></td>
+          `;
+          table.appendChild(addTotal);
+
+          // Taxed total
+          const taxed = total * 1.06;
+          const addTaxedTotal = document.createElement("tr");
+          addTaxedTotal.innerHTML = `
+            <td><b>Total</b></td>
+            <td colspan="2"><b>$${taxed.toFixed(2)}</b></td>
+          `;
+          table.appendChild(addTaxedTotal);
+
+          // Hidden total_price field
+          let total_price_input = document.createElement("input");
+          total_price_input.type = "hidden";
+          total_price_input.name = "total_price";
+          total_price_input.value = taxed.toFixed(2);
+          form.appendChild(total_price_input);
+        }
+        loadCart();
+      </script>
+
+      <br /><br />
+      <!-- Order Ahead section -->
+      Order Ahead:  
+      <br />
+      Date: <input type="date" name="date" />  
+      Time: <input type="time" name="time" /><br /><br />
+
+      <!-- Select Card Type section -->
+      Select Card Type:
+      <select name="type">
+        <option selected>Visa</option>
+        <option>Discover</option>
+        <option>American Express</option>
+        <option>Mastercard</option>
+        <option>Capital One</option>
+      </select>
+      <br /><br />
+
+      <!-- Enter Card Number section -->
+      Enter Card Number:
+      <input type="number" name="cnumber" />
+      <br /><br />
+
+      <!-- Enter Security Code section -->
+      Enter Security Code:
+      <input type="number" name="code" />
+      <br /><br />
+
+      <input type="submit" value="Checkout" />
+    </form>
+
+    <div id="status-msg"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById("checkout-form");
+    const statusDiv = document.getElementById("status-msg");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      // Create Timestmap when checkout is clicked 
+      const now = new Date();
+
+      // Format: YYYY-MM-DD HH:MM:SS
+      const formattedTime = `${now.getFullYear()}-${String(
+        now.getMonth() + 1
+      ).padStart(2, "0")}-${String(now.getDate()).padStart(
+        2,
+        "0"
+      )} ${String(now.getHours()).padStart(2, "0")}:${String(
+        now.getMinutes()
+      ).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+
+      const old = form.querySelector('input[name="checkout_datetime"]');
+      if (old) old.remove();
+
+      // Hidden checkout_datetime field
+      const timestampInput = document.createElement("input");
+      timestampInput.type = "hidden";
+      timestampInput.name = "checkout_datetime";
+      timestampInput.value = formattedTime;
+      form.appendChild(timestampInput);
+
+      // Extract form data
+      const formData = new FormData(form);
+      const type = formData.get("type");
+      const code = formData.get("code");
+      const cnumber = formData.get("cnumber");
+      const total_price = formData.get("total_price");
+      const dateVal = formData.get("date");
+      const timeVal = formData.get("time");
+
+      // VALIDATION
+      if (!total_price || Number(total_price) === 0) {
+        statusDiv.textContent = "Cart is empty. Cannot checkout.";
+        return;
+      }
+      if (!dateVal || !timeVal || !type || !code || !cnumber) {
+        statusDiv.textContent = "Please fill in all fields.";
+        return;
+      }
+
+      // Combine date and time into a Date object
+      const orderAheadDateTime = new Date(`${dateVal}T${timeVal}`);
+      if (orderAheadDateTime < now) {
+        statusDiv.textContent = "Invalid pickup time. Cannot be in the past.";
+        return;
+      }
+
+      // Check time window (between 14:00 and 20:30)
+      const [hours, minutes] = timeVal.split(":").map(Number);
+      const totalMinutes = hours * 60 + minutes;
+      const minMinutes = 14 * 60;       // 14:00 = 2:00 PM
+      const maxMinutes = 20 * 60 + 30;  // 20:30 = 8:30 PM
+
+      // Validate pickup time, credit card number, and security code
+      if (totalMinutes < minMinutes || totalMinutes > maxMinutes) {
+        statusDiv.textContent = "Invalid pickup time. Must be between 2:00 PM and 8:30 PM.";
+        return;
+      }
+
+      if (type == "American Express" && code.length != 4) {
+        statusDiv.textContent = "Invalid Security Code. American Express requires 4 digits.";
+        return;
+      }
+      if (type != "American Express" && code.length != 3) {
+        statusDiv.textContent = "Invalid Security Code. Must be 3 digits.";
+        return;
+      }
+      if (type == "American Express" && cnumber.length != 15) {
+        statusDiv.textContent = "Invalid Card Number. Must be 15 digits.";
+        return;
+      }
+      if (type != "American Express" && cnumber.length != 16) {
+        statusDiv.textContent = "Invalid Card Number. Must be 16 digits.";
+        return;
+      }
+
+      // SEND TO SERVER
+      const data = new URLSearchParams(formData);
+      try {
+        const response = await fetch("/checkout", {
+          method: "POST",
+          body: data,
+        });
+        const text = await response.text();
+        if (text === "success") {
+          statusDiv.style.color = "lightgreen";
+          statusDiv.textContent = "Payment successful!";
+        } else {
+          statusDiv.style.color = "yellow";
+          statusDiv.textContent = text;
+        }
+      } 
+      //  Handle unexpected errors
+      catch (err) {
+        statusDiv.style.color = "red";
+        statusDiv.textContent =
+          "An unexpected error occurred. Please try again.";
+      }
+    });
+  </script>
+</body>
+</html>
+

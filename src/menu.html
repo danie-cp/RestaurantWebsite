@@ -1,0 +1,106 @@
+<!-- Daniela Cruz Perez & Evelyn Nguyen (handled CSS)
+//*** CSC 351
+//*** 12-04-2024
+//*** Allows users to view available  menu items and prices in addition to adding items to their cart. -->
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Menu - Luigi's Italian Restaurant</title>
+  <link rel="stylesheet" 
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+  <style>
+    body {
+      font-family: Garamond, serif;
+      background-color: #f5f5f5;
+      margin: 0;
+    }
+    .container-box {  /* container styles */
+      max-width: 800px;
+      margin: 30px auto;
+      padding: 20px;
+      background: #2e7d32; /* Dark green background */
+      color: #fff;         /* White text */
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    #menuTable {  /* menu table styles */
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff; /* keep table white for readability */
+      color: #000;
+      margin-top: 15px;
+    }
+    #menuTable th, #menuTable td {
+      padding: 10px;
+      text-align: center;
+      border: 1px solid #ddd;
+    }
+    #menuTable th {
+      background-color: #333;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container-box">
+    <h2 style="font-size: 40px; text-align: center; margin-top: 0;">
+      Luigi's Italian Restaurant - Menu
+    </h2>
+
+    <a href="http://localhost:3000/cart">
+      <button style="font-size:24px">View Cart <i class="fa fa-shopping-cart"></i></button>
+    </a>
+
+    <!-- Menu Table Section -->
+    <table id="menuTable" border="1">
+      <tr>
+        <th>Item</th>
+        <th>Price</th>
+        <th>Add to Cart</th>
+      </tr>
+    </table>
+  </div>
+
+  <script>
+    // Load menu items from server
+    async function loadMenu() {
+      try {
+        const res = await fetch("/api/menu");
+        const items = await res.json();
+
+        const table = document.getElementById("menuTable");
+
+        // Populate table with menu items
+        items.forEach((item) => {
+          const row = document.createElement("tr");
+          // Fill table row with item data and add-to-cart form
+          row.innerHTML = `
+            <td>${item.name}</td>
+            <td>$${item.price.toFixed(2)}</td>
+            <td>
+              <form action="/menu" method="post">
+                <input type="hidden" name="name" value="${item.name}">
+                <input type="hidden" name="price" value="${item.price}">
+                <input type="submit" value="Add">
+              </form>
+            </td>
+          `;
+          table.appendChild(row);
+        });
+
+      // Handle case where no items are returned
+      } catch (err) {
+        console.error("Error loading menu:", err);
+        const table = document.getElementById("menuTable");
+        const row = document.createElement("tr");
+        row.innerHTML = `<td colspan="3">Error loading menu.</td>`;
+        table.appendChild(row);
+      }
+    }
+    loadMenu();
+  </script>
+</body>
+</html>

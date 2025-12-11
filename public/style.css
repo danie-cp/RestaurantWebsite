@@ -1,0 +1,207 @@
+/* Luke Overbeck
+CSC 351
+12-04-2024
+Full CSS for the website */
+
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background-color: white;
+  color: black;
+  text-align: center;
+}
+
+/* Header */
+.main-header {
+  background-image: url("header_background.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: white;
+  padding: 10px 20px;
+  height: 15vh;
+  border: 3px solid black;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 10px;
+}
+
+.main-header nav,
+.main-header h1 {
+  margin-bottom: 10px;
+}
+
+.main-header nav a,
+.main-header h1 a {
+  color: white;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.main-header nav {
+  gap: 20px;
+  display: flex;
+  font-size: 1.2em;
+}
+.main-header h1 {
+  font-family: brushscript, cursive;
+}
+.main-header a:hover {
+  text-decoration: underline;
+}
+
+/* Buttons */
+.btn,
+button,
+input[type="submit"] {
+  display: inline-block;
+  background-color: #e63946;
+  color: white;
+  text-decoration: none;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s, transform 0.2s;
+  font-family: Arial, sans-serif;
+}
+
+.btn:hover,
+button:hover,
+input[type="submit"]:hover {
+  background-color: #d62839;
+  transform: translateY(-2px);
+}
+
+/* Button Size Variants */
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.btn-md {
+  padding: 12px 25px;
+  font-size: 16px;
+}
+.btn-lg {
+  padding: 15px 30px;
+  font-size: 18px;
+}
+.btn-full {
+  width: 100%;
+  padding: 12px;
+  font-size: 18px;
+}
+.btn-edit {
+  background-color: rgb(255, 255, 0);
+  color: black;
+}
+.btn-delete {
+  background-color: #e63946;
+  color: white;
+}
+.btn-edit:hover {
+  background-color: #d4ac0d;
+}
+.btn-delete:hover {
+  background-color: #c0392b;
+}
+
+/* Containers */
+.container-box {
+  width: 65%;
+  margin: 50px auto;
+  padding: 20px;
+  border: 3px solid black;
+  background-color: #085923;
+  color: white;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: center;
+}
+
+.container-box h2 {
+  font-size: 25px;
+  margin-bottom: 10px;
+}
+.container-box p {
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+/* Forms */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+input[type="text"],
+input[type="password"] {
+  padding: 10px;
+  border-radius: 5px;
+  border: none;
+  font-size: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+label {
+  font-weight: bold;
+  color: white;
+}
+
+#status-msg,
+#error-msg {
+  margin-top: 15px;
+  color: tomato;
+  font-weight: bold;
+}
+
+/* Tables */
+.styled-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+  background-color: white;
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+  font-size: 16px;
+  color: black;
+}
+
+.styled-table th,
+.styled-table td {
+  padding: 12px;
+  text-align: center;
+  border-bottom: 1px solid white;
+}
+
+.styled-table th {
+  background-color: #085923;
+  color: white;
+  font-size: 18px;
+}
+
+#ordersTable th {
+  background-color: black;
+}
+
+.table-title {
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 26px;
+}
+ul.order-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0 0;
+}
+
+.hidden {
+  display: none;
+}

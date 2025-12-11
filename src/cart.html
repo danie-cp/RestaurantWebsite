@@ -1,0 +1,189 @@
+<!-- Daniela Cruz Perez & Evelyn Nguyen (handled CSS)
+//*** CSC 351
+//*** 12-04-2024
+//*** Displays the selected items and total price. Allows users to delete items and modify the quantity. -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Your Cart</title>
+  <!-- Shared stylesheet and Font Awesome -->
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" 
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
+  <style>
+    .container-box { /* container styles */
+      max-width: 800px;
+      margin: 30px auto;
+      padding: 20px;
+      background: #2e7d32; /* Dark green background */
+      color: #fff;         /* White text for contrast */
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    h2.title-center { /* title style */
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    #cartTable {  /* cart table styles */
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff; /* keep table white for readability */
+      color: #000;
+    }
+    #cartTable th, #cartTable td {  
+      padding: 10px;
+      text-align: center;
+      border: 1px solid #ddd;
+    }
+    #cartTable th {
+      background-color: #333;
+      color: #fff;
+    }
+    .btn { /* button styles */
+      padding: 6px 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin: 4px;
+    }
+    .btn-delete { /* delete button style */
+      background-color: #d9534f;
+      color: #fff;
+    }
+    .btn-checkout { /* checkout button style */
+      background-color: #1b5e20; /* even darker green for checkout button */
+      color: #fff;
+      font-size: 16px;
+      margin-top: 20px;
+    }
+    #status-msg { /* status message style */
+      color: yellow; /* stands out against dark green background */
+      margin-top: 10px;
+      min-height: 20px;
+      transition: opacity 0.5s ease;
+    }
+  </style>
+</head>
+<body style="font-family: arial">   
+  <div class="container-box">
+    <a href="http://localhost:3000/menu" class="btn">
+      <i class="fa fa-arrow-left"></i> Back to Menu
+    </a>
+
+    <h2 class="title-center">Your Cart</h2>
+    <table id="cartTable" class="styled-table"></table>
+
+    <div id="status-msg"></div>
+
+    <button type="button" class="btn btn-checkout" onclick="checkout()">
+      <i class="fa fa-credit-card"></i> Proceed to Checkout
+    </button>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script>
+    let cartItems = [];
+    
+    // Load cart items from server and populate the table
+    async function loadCart() { 
+      const table = document.getElementById("cartTable");
+      table.innerHTML = "";
+
+      const res = await fetch("/api/cart");
+      cartItems = await res.json();
+      let total = 0.00;
+
+      // Table header
+      table.innerHTML = `
+        <tr>
+          <th>Item</th>
+          <th>Price</th>
+          <th>Quantity</th>
+          <th>Remove</th>
+        </tr>
+      `;
+
+      // Input cart food items in table rows and allow dynamic quantity update and deletion
+      cartItems.forEach((item, index) => {
+        if (!item.quantity) item.quantity = 1;
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${item.name}</td>
+          <td id="price-${index}">$${(item.price * item.quantity).toFixed(2)}</td>
+          <td>
+            <input type="number" min="1" max="20" step="1"
+                   value="${item.quantity}"
+                   onchange="updateQuantity(${index}, this.value)" />
+          </td>
+          <td><button class="btn btn-delete" onclick="removeRow(${index})">
+                <i class="fa fa-trash"></i> Remove
+              </button></td>
+        `;
+        table.appendChild(row);
+
+        // Calculate total dynamically
+        total += item.price * item.quantity;
+      });
+
+      // Total row
+      const addTotal = document.createElement("tr");
+      addTotal.innerHTML = `
+        <td><b>Total</b></td>
+        <td colspan="3" id="cart-total"><b>$${total.toFixed(2)}</b></td>
+      `;
+      table.appendChild(addTotal);
+    }
+
+    // Remove item from cart function
+    async function removeRow(index) {
+      const res = await fetch(`/api/cart/remove/${index}`, { method: "DELETE" });
+      if (res.ok) {
+        cartItems.splice(index, 1);
+        loadCart();
+      }
+    }
+
+    // Update quantity function
+    function updateQuantity(index, newQuantity) {
+      cartItems[index].quantity = Number(newQuantity);
+      let total = 0;
+      cartItems.forEach(item => {
+        total += item.price * item.quantity;
+      });
+      document.getElementById("cart-total").textContent = `$${total.toFixed(2)}`;
+    }
+
+    // Post cart items to server before checkout
+    async function postCart() {
+      try {
+        const res = await fetch("/api/cart/add", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cartItems)
+        });
+        if (res.ok) {
+          const result = await res.json();
+          console.log("Cart submitted successfully:", result);
+        } else {
+          console.error("Failed to submit cart:", res.status);
+        }
+      }
+      //  Handle fetch errors 
+      catch (err) {
+        console.error("Error posting cart:", err);
+      }
+    }
+
+    // Proceed to checkout function
+    async function checkout() {
+      await postCart();
+      window.location.href = "http://localhost:3000/checkout";
+    }
+
+    loadCart();
+  </script>
+</body>
+</html>

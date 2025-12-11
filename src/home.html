@@ -1,0 +1,59 @@
+<!-- All
+//*** CSC 351
+//*** 12-04-2024
+//*** The restaurant displays restaurant information and interactive features available for logged-in users,
+including User login, being ordering, book a reservation and edit reservations and orders -->
+
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Home</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body style="font-family: arial">
+    <div id="header"></div>
+
+    <!-- User Options Section -->
+    <section class="container-box">
+      <a href="/menu" class="btn btn-lg">Begin Ordering</a>
+      <a href="/review_order" class="btn btn-lg">Review Order</a>
+      <a href="/reservation" class="btn btn-lg">Book a Reservation</a>
+      <a href="/reservation_change" class="btn btn-lg"
+        >Edit or Delete a Reservation</a
+      >
+    </section>
+
+    <!-- Hours of Operation and Location Section -->
+    <section class="container-box">
+      <h2>Hours of Operation</h2>
+      <p>7 days a week<br />1-10PM</p>
+      <h2>123 Cardinal Drive, Philadelphia, PA 19107</h2>
+    </section>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+      // Load header and manage login link
+      $(document).ready(function () {
+        fetch("/header")
+          .then((res) => res.text())
+          .then((data) => {
+            $("#header").html(data);
+            return fetch("/api/session");
+          })
+          .then((res) => res.json())
+          .then((session) => {
+            const $loginLink = $("#login-link");
+            if (session.loggedIn) {
+              $loginLink.text("Logout");
+              $loginLink.attr("href", "/logout");
+            } else {
+              $loginLink.text("Login");
+              $loginLink.attr("href", "/login");
+            }
+          })
+          // Handle fetch errors
+          .catch((err) => console.error("Error loading header:", err));
+      });
+    </script>
+  </body>
+</html>

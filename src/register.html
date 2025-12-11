@@ -1,0 +1,132 @@
+<!-- Luke Overbeck
+//*** CSC 351
+//*** 12-04-2024
+//*** Allows users to register for an account -->
+
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Register</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body style="font-family: arial">
+    <div id="header"></div>
+
+    <!-- Register Section -->
+    <div class="container-box">
+      <h3>Register</h3>
+      <div style="gap: 0px">
+        <p>Usernames must be at least 3 characters long.</p>
+        <p>
+          Passwords must be at least 8 characters long, contain at least 1
+          digit, and contain at least 1 special character.
+        </p>
+      </div>
+
+      <!-- Forms for Registration -->
+      <form id="register-form" name="register" method="post">
+        <div class="form-group">
+          <label>Username:</label>
+          <input type="text" name="username" value="" />
+
+          <label>Password:</label>
+          <input type="password" name="password" value="" />
+
+          <label>Email:</label>
+          <input type="text" name="email" value="" />
+
+          <label>Phone Number:</label>
+          <input type="text" name="phoneNumber" value="" />
+
+          <label>Full Name:</label>
+          <input type="text" name="fullName" value="" />
+          <input type="submit" value="Register" class="btn btn-full" />
+        </div>
+      </form>
+
+      <div id="error-msg"></div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+      // Load header and manage login link
+      $(document).ready(function () {
+        fetch("/header")
+          .then((res) => res.text())
+          .then((data) => {
+            $("#header").html(data);
+            return fetch("/api/session");
+          })
+          .then((res) => res.json())
+          .then((session) => {
+            const $loginLink = $("#login-link");
+            if (session.loggedIn) {
+              $loginLink.text("Logout");
+              $loginLink.attr("href", "/logout");
+            } else {
+              $loginLink.text("Login");
+              $loginLink.attr("href", "/login");
+            }
+          });
+
+        const form = document.getElementById("register-form");
+        const errorDiv = document.getElementById("error-msg");
+        const emailPattern = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+        const passwordPattern =
+          /^(?=.*[0-9])(?=.*[!@#$%^&*()_\-+=<>?{}[\]~])(.{8,})$/;
+        const phonePattern = /^\d{3}-\d{3}-\d{4}$/;
+
+        // Handle form submission
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const formData = new FormData(form);
+          const username = formData.get("username")?.trim();
+          const password = formData.get("password")?.trim();
+          const email = formData.get("email")?.trim();
+          const phone_number = formData.get("phoneNumber")?.trim();
+          const full_name = formData.get("fullName")?.trim();
+
+          // Client-side validation checking for empty fields and patterns
+          if (!username || !password || !email || !phone_number || !full_name) {
+            errorDiv.textContent = "Please fill in all fields.";
+            return;
+          }
+          if (!passwordPattern.test(password)) {
+            errorDiv.textContent = "Invalid password.";
+            return;
+          } else if (!emailPattern.test(email)) {
+            errorDiv.textContent = "Pleae put a valid email address";
+            return;
+          } else if (!phonePattern.test(phone_number)) {
+            errorDiv.textContent =
+              "Please put a valid phone number in the format XXX-XXX-XXXX";
+            return;
+          } else if (username.length < 3) {
+            errorDiv.textContent =
+              "Username must be at least 3 characters long.";
+            return;
+          }
+
+          const data = new URLSearchParams(formData);
+
+          // Submit registration data
+          try {
+            const response = await fetch("/register", {
+              method: "POST",
+              body: data,
+            });
+            const text = await response.text();
+            if (text === "success") {
+              window.location.href = "/home";
+            } else {
+              errorDiv.textContent = text;
+            }
+          } catch (err) {
+            //  Handle fetch errors
+            errorDiv.textContent = "Error occurred.";
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

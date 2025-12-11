@@ -1,0 +1,255 @@
+<!-- Luke Overbeck
+//*** CSC 351
+//*** 12-04-2024
+//*** Allows users to change their reservation -->
+
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Reservation Change</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+
+  <body>
+    <div id="header"></div>
+
+    <!-- Reservation Change Section -->
+    <div class="container-box">
+      <h2>Edit a Reservation</h2>
+      <div style="gap: 0px">
+        <p>Reservations are valid between 1:00 PM and 8:30 PM</p>
+        <p>Number of guests must be between 1 and 15</p>
+      </div>
+
+      <!-- Reservation Table Section -->
+      <table id="reservationTable" class="styled-table">
+        <thead>
+          <tr>
+            <th>DateTime</th>
+            <th>Guests Number</th>
+            <th>Edit</th>
+            <th>Delete</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <!-- Edit Form Section -->
+      <div id="edit-form" class="hidden" style="margin-top: 20px">
+        <h3>Edit Reservation</h3>
+
+        <div style="margin: 0 auto">
+          <div class="form-group">
+            <!-- Edit Date Form -->
+            <label>Date</label>
+            <input id="editDate" type="date" name="date" />
+
+            <!-- Edit Time Form -->
+            <label>Time</label>
+            <input
+              id="editTime"
+              type="time"
+              min="13:00"
+              max="20:30"
+              name="time"
+            />
+
+            <!-- Edit Guests Number Form -->
+            <label>Guests</label>
+            <input
+              id="editGuests"
+              type="number"
+              name="guests"
+              min="1"
+              max="15"
+              step="1"
+            />
+          </div>
+
+          <div style="margin-top: 15px">
+            <button id="saveEditBtn" class="btn">Save</button>
+            <button id="cancelEditBtn" class="btn">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="status-msg"></div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+
+    <script>
+      $(document).ready(async function () {
+        // Set minimum date to today
+        const min_time = "13:00";
+        const max_time = "20:30";
+
+        const today = new Date();
+        const month = String(today.getMonth() + 1).padStart(2, "0");
+        const day = String(today.getDate()).padStart(2, "0");
+        const year = today.getFullYear();
+        const $dateField = $("#editDate");
+        $dateField.attr("value", `${year}-${month}-${day}`);
+        $dateField.attr("min", `${year}-${month}-${day}`);
+
+        // Load header and manage login link
+        fetch("/header")
+          .then((res) => res.text())
+          .then((data) => {
+            $("#header").html(data);
+            return fetch("/api/session");
+          })
+          .then((res) => res.json())
+          .then((session) => {
+            const $loginLink = $("#login-link");
+            if (session.loggedIn) {
+              $loginLink.text("Logout");
+              $loginLink.attr("href", "/logout");
+            } else {
+              $loginLink.text("Login");
+              $loginLink.attr("href", "/login");
+            }
+          });
+
+        // Fetch reservation data
+        const data = await (await fetch("/api/reservation_change")).json();
+        const adjustedDate = data.DateTime;
+
+        // Initialize Edit Reservation Table
+        const table = $("#reservationTable").DataTable({
+          data,
+          columns: [
+            { data: "DateTime" },
+            { data: "guests_number" },
+            {
+              data: null,
+              render: () =>
+                '<button class="btn btn-sm btn-edit edit-btn">Edit</button>',
+            },
+            {
+              data: null,
+              render: () =>
+                '<button class="btn btn-sm btn-delete delete-btn">Delete</button>',
+            },
+          ],
+          searching: false,
+          paging: false,
+          info: false,
+        });
+
+        // Handle Delete Button Clicks
+        $("#reservationTable tbody").on(
+          "click",
+          ".delete-btn",
+          async function () {
+            const selectedRow = table.row($(this).closest("tr"));
+            const data = selectedRow.data();
+
+            // Send delete request
+            try {
+              const response = await fetch("/api/reservation_delete", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ rid: data.rid }),
+              });
+              const text = await response.text();
+              if (text === "success") {
+                $("#status-msg").text("Reservation deleted successfully.");
+                location.reload();
+              } else {
+                $("#status-msg").text(text);
+              }
+            } catch (err) {
+              //  Handle fetch errors
+              $("#status-msg").text("Error.");
+            }
+          }
+        );
+
+        // Handle Edit Button Clicks
+        $("#reservationTable tbody").on(
+          "click",
+          ".edit-btn",
+          async function () {
+            const selectedRow = table.row($(this).closest("tr"));
+            const data = selectedRow.data();
+            $("#editDate").val(data.DateTime.split(" ")[0]);
+            $("#editTime").val(data.DateTime.split(" ")[1]);
+            $("#editGuests").val(data.guests_number);
+            $("#edit-form").show();
+
+            // Handle Save Button Clicks
+            $("#saveEditBtn")
+              .off("click")
+
+              // Save edited reservation
+              .on("click", async function () {
+                const newDate = $("#editDate").val();
+                const newTime = $("#editTime").val();
+                const newGuestsNumber = $("#editGuests").val();
+
+                // Check for empty fields
+                if (!newDate || !newTime || !newGuestsNumber) {
+                  $("#status-msg").text("Please fill in all fields.");
+                  return;
+                }
+
+                const [hours, minutes] = newTime.split(":").map(Number);
+                const totalMinutes = hours * 60 + minutes;
+                const minMinutes = 13 * 60; // 13:00 = 780 minutes
+                const maxMinutes = 20 * 60 + 30; // 20:30 = 1230 minutes
+
+                // Validate time range
+                if (totalMinutes < minMinutes || totalMinutes > maxMinutes) {
+                  $("#status-msg").text(
+                    "Error: Reservation time must be between 1:00 PM and 8:30 PM."
+                  );
+                  return;
+                }
+
+                if (newTime < min_time || newTime > max_time) {
+                  $("#status-msg").text(
+                    `Reservations are only valid between ${min_time} (1:00 PM) and ${max_time} (8:30 PM).`
+                  );
+                  return;
+                }
+                try {
+                  // Send update request
+                  const response = await fetch("/api/reservation_update", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      rid: data.rid,
+                      date: newDate,
+                      time: newTime,
+                      guests_number: newGuestsNumber,
+                    }),
+                  });
+                  const text = await response.text();
+                  if (text === "success") {
+                    $("#status-msg").text("Reservation updated successfully.");
+                    location.reload();
+                  } else {
+                    $("#status-msg").text(text);
+                  }
+                } catch (err) {
+                  // Handle fetch errors
+                  $("#status-msg").text("Error.");
+                }
+              });
+
+            // Handle Cancel Button Clicks
+            $("#cancelEditBtn")
+              .off("click")
+
+              // Cancel edit operation
+              .on("click", async function () {
+                $("#edit-form").hide();
+              });
+          }
+        );
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,31 @@
+fid,name,category,price
+F001,Margherita Pizza,Pizza,12.99
+F002,Pepperoni Pizza,Pizza,14.49
+F003,Fettuccine Alfredo,Pasta,15.99
+F004,Spaghetti Bolognese,Pasta,14.99
+F005,Lasagna,Pasta,16.49
+F006,Chicken Parmesan,Entree,17.99
+F007,Eggplant Parmesan,Entree,16.99
+F008,Caprese Salad,Appetizer,9.49
+F009,Bruschetta,Appetizer,8.99
+F010,Tiramisu,Dessert,7.99
+F011,Cannoli,Dessert,6.99
+F012,Minestrone Soup,Soup,7.49
+F013,Garlic Bread,Appetizer,5.99
+F014,Gnocchi Pesto,Pasta,15.49
+F015,Ravioli (Cheese),Pasta,14.99
+F016,Shrimp Scampi,Entree,18.99
+F017,Veal Marsala,Entree,21.99
+F018,Risotto ai Funghi,Entree,17.49
+F019,Prosciutto e Melone,Appetizer,10.49
+F020,Caesar Salad,Appetizer,8.49
+F021,Panna Cotta,Dessert,6.49
+F022,Sfogliatella,Dessert,6.49
+F023,Affogato,Dessert,6.99
+F024,Tortellini Carbonara,Pasta,16.49
+F025,Baked Ziti,Pasta,14.49
+F026,Seafood Linguine,Pasta,19.49
+F027,Arancini,Appetizer,9.99
+F028,Clam Risotto,Entree,18.49
+F029,Italian Wedding Soup,Soup,7.99
+F030,Mozzarella Sticks,Appetizer,8.99

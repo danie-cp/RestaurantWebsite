@@ -1,0 +1,141 @@
+<!-- Luke Overbeck
+//*** CSC 351
+//*** 12-04-2024
+//*** Allows users to create a reservation -->
+
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Reservation</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+
+  <body>
+    <div id="header"></div>
+
+    <!-- Reservation Section -->
+    <div class="container-box">
+      <h2>Make a Reservation</h2>
+      <div style="gap: 0px">
+        <p>Reservations are valid between 1:00 PM and 8:30 PM</p>
+        <p>Number of guests must be between 1 and 15</p>
+      </div>
+
+      <!-- Forms for Reservation  -->
+      <form id="reservation-form" name="reservation" method="post">
+        <div class="form-group">
+          <!-- Date Form -->
+          <label>Date:</label>
+          <input id="dateField" type="date" name="date" value="" />
+
+          <label>Time:</label>
+          <input
+            type="time"
+            min="13:00"
+            max="20:30"
+            name="time"
+            value="13:00"
+          />
+
+          <!-- Number of Guests Form -->
+          <label>Number of Guests:</label>
+          <input
+            type="number"
+            name="guests"
+            min="1"
+            max="15"
+            step="1"
+            value=""
+          />
+          <input type="submit" value="Reserve" class="btn btn-full" />
+        </div>
+      </form>
+
+      <div id="status-msg"></div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+      $(document).ready(function () {
+        const today = new Date();
+        const month = String(today.getMonth() + 1).padStart(2, "0");
+        const day = String(today.getDate()).padStart(2, "0");
+        const year = today.getFullYear();
+        const $dateField = $("#dateField");
+        $dateField.attr("value", `${year}-${month}-${day}`);
+        $dateField.attr("min", `${year}-${month}-${day}`);
+
+        // Load header and manage login link
+        fetch("/header")
+          .then((res) => res.text())
+          .then((data) => {
+            $("#header").html(data);
+            return fetch("/api/session");
+          })
+          .then((res) => res.json())
+          .then((session) => {
+            const $loginLink = $("#login-link");
+            if (session.loggedIn) {
+              $loginLink.text("Logout").attr("href", "/logout");
+            } else {
+              $loginLink.text("Login").attr("href", "/login");
+            }
+          })
+          .catch((err) => console.error("Error loading header:", err));
+
+        const form = document.getElementById("reservation-form");
+        const statusDiv = document.getElementById("status-msg");
+
+        // Handle form submission
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const formData = new FormData(form);
+          const date = formData.get("date")?.trim();
+          const time = formData.get("time")?.trim();
+          const guests = formData.get("guests")?.trim();
+
+          // Empty fields validation
+          if (!date || !time || !guests) {
+            statusDiv.textContent = "Please fill in all fields.";
+            return;
+          }
+          // Validate number of guests
+          if (isNaN(guests) || guests < 1 || guests > 15) {
+            statusDiv.textContent =
+              "Number of guests must be a number between 1 and 15.";
+            return;
+          }
+
+          const data = new URLSearchParams(formData);
+          try {
+            // Submit reservation data
+            const response = await fetch("/reservation", {
+              method: "POST",
+              body: data,
+            });
+            const text = await response.text();
+            if (text === "success") {
+              // Reload with query parameter
+              window.location.href = window.location.pathname + "?success=1";
+            } else {
+              statusDiv.textContent = text;
+            }
+          } catch (err) {
+            //  Handle unexpected errors
+            statusDiv.textContent =
+              "An unexpected error occurred. Please try again.";
+          }
+        });
+
+        // Flash message after reload
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("success") === "1") {
+          statusDiv.style.color = "yellow";
+          statusDiv.textContent = "Reservation successful!";
+          // Remove query param so it doesn't persist
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      });
+    </script>
+  </body>
+</html>

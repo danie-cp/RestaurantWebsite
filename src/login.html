@@ -1,0 +1,99 @@
+<!-- Luke Overbeck
+//*** CSC 351
+//*** 12-04-2024
+//*** Allows users to login to their account -->
+
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Login</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+
+  <body>
+    <div id="header"></div>
+
+    <!-- Login Section -->
+    <div class="container-box">
+      <h2>Login</h2>
+
+      <form id="login-form" name="login" method="post">
+        <div class="form-group">
+          <label for="username">Username:</label>
+          <input type="text" id="username" name="username" value="" />
+
+          <!-- Label for password constraint -->
+          <label for="password"
+            >Password (at least 8 characters, include a number and a special
+            character):</label
+          >
+          <input type="password" id="password" name="password" value="" />
+          <input type="submit" value="Login" class="btn btn-full" />
+        </div>
+      </form>
+
+      <!-- Attach reference to register page to Create Account -->
+      <a href="/register" class="btn btn-lg">Create Account</a>
+
+      <div id="status-msg"></div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+      // Load header and manage login link
+      $(document).ready(function () {
+        fetch("/header")
+          .then((res) => res.text())
+          .then((data) => {
+            $("#header").html(data);
+            return fetch("/api/session");
+          })
+          .then((res) => res.json())
+          .then((session) => {
+            const $loginLink = $("#login-link");
+            if (session.loggedIn) {
+              $loginLink.text("Logout");
+              $loginLink.attr("href", "/logout");
+            } else {
+              $loginLink.text("Login");
+              $loginLink.attr("href", "/login");
+            }
+          });
+
+        const form = document.getElementById("login-form");
+        const statusDiv = document.getElementById("status-msg");
+
+        // Handle form submission
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const formData = new FormData(form);
+          const username = formData.get("username")?.trim();
+          const password = formData.get("password")?.trim();
+
+          // No username or password check
+          if (!username || !password) {
+            statusDiv.textContent = "Please fill in all fields.";
+            return;
+          }
+          const data = new URLSearchParams(formData);
+          try {
+            const response = await fetch("/login", {
+              method: "POST",
+              body: data,
+            });
+            const text = await response.text();
+            if (text === "success") {
+              window.location.href = "/";
+            } else {
+              statusDiv.textContent = text;
+            }
+          } catch (err) {
+            //  Handle unexpected errors
+            statusDiv.textContent = "An unexpected error occurred.";
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

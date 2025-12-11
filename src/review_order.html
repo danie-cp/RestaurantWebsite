@@ -1,0 +1,173 @@
+<!-- Evelyn Nguyen
+//*** CSC 351
+//*** 12-04-2024
+//*** Allows users to review their orders -->
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Review Orders</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"
+    />
+  </head>
+  <body style="font-family: arial">
+    <div id="header"></div>
+
+    <!-- Review Order Section -->
+    <div class="container-box">
+      <h3>Review Orders</h3>
+
+      <!-- Orders Table Section -->
+      <table id="ordersTable" class="styled-table dark-header">
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Details</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <script>
+      // Load header and manage login link
+      $(document).ready(function () {
+        fetch("/header")
+          .then((res) => res.text())
+          .then((data) => {
+            $("#header").html(data);
+            return fetch("/api/session");
+          })
+          .then((res) => res.json())
+          .then((session) => {
+            const $loginLink = $("#login-link");
+            if (session.loggedIn) {
+              $loginLink.text("Logout");
+              $loginLink.attr("href", "/logout");
+            } else {
+              $loginLink.text("Login");
+              $loginLink.attr("href", "/login");
+            }
+          });
+
+        // Load orders into table
+        async function loadOrders() {
+          
+          // Fetch orders from server
+          const res = await fetch("/api/review_order");
+          const items = await res.json();
+
+          const tbody = document.querySelector("#ordersTable tbody");
+
+          // Populate table with orders
+          items.forEach((item) => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+              <td>${item.oid}</td>
+              <td><button class="btn btn-sm toggle-btn" data-oid="${item.oid}">Show Details</button></td>
+              <td>
+                <button class="btn btn-sm btn-edit edit-btn" data-oid="${item.oid}">
+                  <i class="fa fa-pencil"></i> Edit
+                </button>
+                <button class="btn btn-sm btn-delete delete-btn" data-oid="${item.oid}">
+                  <i class="fa fa-trash"></i> Delete
+                </button>
+              </td>
+            `;
+            tbody.appendChild(row);
+
+            const detailsRow = document.createElement("tr");
+            detailsRow.style.display = "none";
+            detailsRow.innerHTML = `<td colspan="3">Loading...</td>`;
+
+            // Append details row after main row
+            tbody.appendChild(detailsRow);
+
+            // Toggle details display on button click
+            row
+              .querySelector(".toggle-btn")
+              .addEventListener("click", async () => {
+
+                // Fetch and display order details
+                if (detailsRow.style.display === "none") {
+                  const res = await fetch(`/api/order_details/${item.oid}`);
+                  const data = await res.json();
+                  detailsRow.innerHTML = `
+                  <td colspan="3">
+                    <div style="text-align:left; padding:10px;">
+                        <div><strong>Pickup time:</strong> ${data.pickup_time}</div>
+                        <ul class="order-list">
+                        ${data.contents
+                          .map((c) => `<li>${c.name} - $${c.price} - ${c.quantity}</li>`)
+                          .join("")}
+                        </ul>
+                    </div>
+                  </td>
+                `;
+
+                  detailsRow.style.display = "table-row";
+                  row.querySelector(".toggle-btn").textContent = "Hide Details";
+                } else {
+
+                  // Hide details
+                  detailsRow.style.display = "none";
+                  row.querySelector(".toggle-btn").textContent = "Show Details";
+                }
+              });
+          });
+        }
+        loadOrders();
+
+        // Handle Edit and Delete Button Clicks
+        document
+          .getElementById("ordersTable")
+          .addEventListener("click", function (e) {
+            if (e.target.closest(".delete-btn")) 
+            {
+              // Delete order
+              const button = e.target.closest(".delete-btn");
+              const oid = button.dataset.oid;
+              const mainRow = button.closest("tr");
+              const detailsRow = mainRow.nextElementSibling;
+
+              // Send delete request
+              fetch(`/api/delete_order/`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ oid }),
+              })
+                .then((res) => {
+                  if (res.ok) 
+                  {
+                    // Remove rows immediately after successful delete
+                    mainRow.remove();
+                    detailsRow.remove();
+                  }
+                })
+
+                // Handle errors
+                .catch((err) => console.error(err));
+            }
+
+            if (e.target.closest(".edit-btn")) {
+              const oid = e.target.closest(".edit-btn").dataset.oid;
+
+              // Set current order and redirect to edit_order page
+              fetch("/api/set_current_order", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ oid }),
+              }).then(() => {
+                window.location.href = "/edit_order";
+              });
+            }
+          });
+      });
+    </script>
+  </body>
+</html>

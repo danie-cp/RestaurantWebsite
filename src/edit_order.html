@@ -1,0 +1,405 @@
+<!-- Evelyn Nguyen
+//*** CSC 351
+//*** 12-04-2024
+//*** Allows users to edit their orders -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Edit Order</title>
+  <!-- Shared stylesheet and Font Awesome -->
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" 
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
+  <style>
+    .payment-section select#cardType {  /* card type dropdown style */
+        display: block;
+        margin: 0 auto;
+        text-align: center;
+    }
+    .payment-section label,
+    .payment-section select,
+    .payment-section input {    
+      display: block;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body style="font-family: arial">
+  <div id="header"></div>
+
+  <div class="container-box">
+    <h3 class="title-center">Edit Order</h3>
+
+    <label for="pickup_time"><strong>Pick-up Time:</strong></label>
+    <input type="datetime-local" id="pickup_time" name="pickup_time">
+
+    <!-- Food Item Table Section -->
+    <h3>Food Items</h3>
+    <table id="foodTable" class="styled-table dark-header">
+      <thead>
+        <tr>
+          <th>Food Name</th>
+          <th>Price</th>
+          <th>Quantity</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <!-- Order Summary Section-->
+    <div id="order-summary">
+      <p><strong>Total Cost:</strong> $<span id="totalCost">0.00</span></p>
+      <p><strong>Total Payment (with 6%):</strong> $<span id="totalPayment">0.00</span></p>
+    </div>
+
+    <!-- Add Item Button -->
+    <button id="addItemBtn" type="button" class="btn btn-sm">
+      <i class="fa fa-plus"></i> Add Item
+    </button>
+
+    <!-- Save Item Button -->
+    <button id="saveBtn" class="btn btn-sm btn-edit">
+      <i class="fa fa-save"></i> Save Changes
+    </button>
+
+    <!--Status Message Format -->
+    <div id="status-msg" style="color:red; margin-top:10px; min-height:20px; transition:opacity 0.5s ease;"></div>
+    <div id="payment-container"></div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script>
+    // Load header and session info
+    $(document).ready(function () {
+      fetch("/header")
+        .then(res => res.text())
+        .then(data => {
+          $("#header").html(data);
+          return fetch("/api/session");
+        })
+        .then(res => res.json())
+        .then(session => {
+          const $loginLink = $("#login-link");
+          if (session.loggedIn) {
+            $loginLink.text("Logout").attr("href", "/logout");
+          } else {
+            $loginLink.text("Login").attr("href", "/login");
+          }
+        });
+    });
+
+    let foodOptions = {};
+    let originalOrder = null;
+
+    // Show error message in status div
+    function showError(message) {
+      const status = document.getElementById("status-msg");
+      status.style.color = "red";
+      status.textContent = message;
+      status.style.opacity = "1";
+      setTimeout(() => {
+        status.style.opacity = "0";
+        setTimeout(() => { status.textContent = ""; }, 500);
+      }, 3000);
+    }
+
+    // Get current order details from the table
+    function getCurrentOrder() {
+      const pickup_time = document.getElementById("pickup_time").value;
+      const foodItems = Array.from(document.querySelectorAll("#foodTable tbody tr")).map(row => {
+        const select = row.querySelector("select[name=food_select]");
+        const foodName = select ? select.value : row.cells[0].textContent;
+        return {
+          name: foodName,
+          quantity: parseInt(row.querySelector("[name=food_quantity]").value, 10)
+        };
+      });
+      return { pickup_time, contents: foodItems };
+    }
+
+    // Update total cost and payment display function 
+    function updateTotals() {
+      let totalCost = 0;
+      document.querySelectorAll("#foodTable tbody tr").forEach(row => {
+        const priceCell = row.querySelector(".price-cell") || row.cells[1];
+        const price = parseFloat(priceCell.textContent) || 0;
+        const quantity = parseInt(row.querySelector("[name=food_quantity]").value, 10) || 0;
+        totalCost += price * quantity;
+      });
+      const totalPayment = totalCost * 1.06;
+      document.getElementById("totalCost").textContent = totalCost.toFixed(2);
+      document.getElementById("totalPayment").textContent = totalPayment.toFixed(2);
+    }
+
+    // Load existing order details from server
+    async function loadOrder() {
+      try {
+        const res = await fetch("/api/edit_order");
+        const data = await res.json();
+        if (!data.success) {
+          showError(data.message || "Failed to load order");
+          return;
+        }
+        foodOptions = data.foods;
+        if (data.pickup_time) {
+          const dt = new Date(data.pickup_time);
+          document.getElementById("pickup_time").value = dt.toISOString().slice(0,16);
+        }
+
+        // Prevent past dates/times
+        const pickupInput = document.getElementById("pickup_time");
+        const now = new Date();
+        pickupInput.min = now.toISOString().slice(0,16);
+
+        const tbody = document.querySelector("#foodTable tbody");
+        tbody.innerHTML = "";
+
+        // Populate food items into table
+        data.contents.forEach(item => {
+          const foodEntry = Object.values(data.foods).find(f => f.fid === item.fid);
+          const foodName = Object.keys(data.foods).find(name => data.foods[name].fid === item.fid);
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${foodName || ''}</td>
+            <td>${foodEntry?.price?.toFixed(2) || "0.00"}</td>
+            <td><input type="number" name="food_quantity" value="${item.num}" min="1"></td>
+            <td><button type="button" class="btn btn-sm btn-delete delete-btn"><i class="fa fa-trash"></i> Delete</button></td>
+          `;
+          tbody.appendChild(row);
+
+          // Attach quantity change listener and update totals when changed
+          row.querySelector("[name=food_quantity]").addEventListener("input", updateTotals);
+        });
+
+        // Store original order for change detection
+        originalOrder = getCurrentOrder();
+
+        updateTotals();
+      } catch (err) {
+        console.error("Error loading order:", err);
+        showError("Server error loading order");
+      }
+    }
+    loadOrder();
+
+    // Add min attribute to pickup time input
+    const pickupInput = document.getElementById("pickup_time");
+    const now = new Date();
+    pickupInput.min  = now.toISOString().slice(0,16); // format YYYY-MM-DDTHH:MM
+    
+
+    // Add new food item row through Add Item button listener
+    document.getElementById("addItemBtn").addEventListener("click", () => {
+      const tbody = document.querySelector("#foodTable tbody");
+      const row = document.createElement("tr");
+      const foodNames = Object.keys(foodOptions);
+      
+      // Populate new row with food select dropdown
+      const selectHTML = `
+        <select name="food_select">
+          <option value="">--Select Food--</option>
+          ${foodNames.map(name => `<option value="${name}">${name}</option>`).join("")}
+        </select>
+      `;
+      // Price cell, quantity input, and delete button in new row
+      row.innerHTML = `
+        <td>${selectHTML}</td>
+        <td class="price-cell">0.00</td>
+        <td><input type="number" name="food_quantity" value="1" min="1"></td>
+        <td><button type="button" class="btn btn-sm btn-delete delete-btn"><i class="fa fa-trash"></i> Delete</button></td>
+      `;
+      tbody.appendChild(row);
+
+      // Attach listeners for quantity change and food selection change
+      row.querySelector("[name=food_quantity]").addEventListener("input", updateTotals);
+      updateTotals();
+
+      // Food selection change listener
+      const select = row.querySelector("select[name=food_select]");
+      select.addEventListener("change", () => {
+        updateTotals();
+        const selectedName = select.value;
+
+        // Prevent duplicate food items
+        if (!selectedName) return;
+        const existingNames = Array.from(document.querySelectorAll("#foodTable tbody tr"))
+          .map(r => {
+            const s = r.querySelector("select[name=food_select]");
+            return s ? s.value : r.cells[0].textContent;
+          })  
+          .filter(name => name);
+          // Check for duplicates
+        if (existingNames.filter(name => name === selectedName).length > 1) {
+          showError(`Error: ${selectedName} is already added.`);
+          select.value = "";
+          row.querySelector(".price-cell").textContent = "0.00";
+          return;
+        }
+        const foodEntry = foodOptions[selectedName];
+
+        // Update price cell based on selected food
+        row.querySelector(".price-cell").textContent = foodEntry.price.toFixed(2);
+        updateTotals();
+      });
+    });
+
+    // Delete button listener using event delegation
+    document.querySelector("#foodTable tbody").addEventListener("click", (e) => {
+      if (e.target.closest(".delete-btn")) {
+        e.target.closest("tr").remove();
+        updateTotals();
+      }
+    });
+
+    // Validate time function and save changes on Save Changes button click
+    function isValidPickupTime(pickup_time) {
+      const dt = new Date(pickup_time);
+      const totalMinutes = dt.getHours() * 60 + dt.getMinutes();
+      return totalMinutes >= 14*60 && totalMinutes <= 21*60+30;
+    }
+
+    // Catch time errors and save changes on Save Changes button click
+      document.getElementById("saveBtn").addEventListener("click", () => {
+      const pickup_time = document.getElementById("pickup_time").value;
+      const currentOrder = getCurrentOrder();
+      updateTotals();
+
+      if (!isValidPickupTime(pickup_time)) {
+        showError("Pickup time must be between 2:00 PM and 9:30 PM.");
+        return;
+      }
+
+      if (JSON.stringify(currentOrder) === JSON.stringify(originalOrder)) {
+        showError("Error: No changes detected.");
+        return;
+      }
+
+      // Show payment form
+      const paymentContainer = document.getElementById("payment-container");
+      paymentContainer.innerHTML = `
+        <div class="payment-section">
+          <h3>Payment Information</h3>
+          <label for="cardType">Card Type:</label>
+          <select id="cardType" name="cardType" required>
+              <option value="">--Select Card Type--</option>
+              <option value="Visa">Visa</option>
+              <option value="Discover">Discover</option>
+              <option value="Mastercard">Mastercard</option>
+              <option value="American Express">American Express</option>
+              <option value="Capital One">Capital One</option>
+          </select>
+          <label for="cardNumber">Card Number:</label>
+          <input type="text" id="cardNumber" name="cardNumber" required>
+          <label for="cvv">CVV:</label>
+          <input type="text" id="cvv" name="cvv" required>
+          <button type="button" class="btn btn-sm btn-edit btn-pay">
+              <i class="fa fa-credit-card"></i> Pay Now
+          </button>
+        </div>
+      `;
+    });
+
+    // Attach pay button handler once globally
+    document.addEventListener("click", function (e) {
+      if (e.target.closest(".btn-pay")) {
+        const cardType = document.getElementById("cardType").value;
+        const cardNumber = document.getElementById("cardNumber").value.trim();
+        const cvv = document.getElementById("cvv").value.trim();
+
+        let valid = true;
+        let errorMsg = "";
+
+        // Card type validation
+        if (!cardType) {
+          valid = false;
+          errorMsg = "Please select a card type.";
+        }
+
+        // Card number validation
+        if (valid) {
+          if (!/^\d+$/.test(cardNumber)) {
+            valid = false;
+            errorMsg = "Card number must contain only digits.";
+          } else {
+            if (cardType === "American Express" && cardNumber.length !== 15) {
+              valid = false;
+              errorMsg = "American Express card numbers must be 15 digits.";
+            } else if (cardType !== "American Express" && cardNumber.length !== 16) {
+              valid = false;
+              errorMsg = `${cardType} card numbers must be 16 digits.`;
+            }
+          }
+        }
+
+        // CVV validation
+        if (valid) {
+          if (!/^\d+$/.test(cvv)) {
+            valid = false;
+            errorMsg = "CVV must contain only digits.";
+          } else {
+            if (cardType === "American Express" && cvv.length !== 4) {
+              valid = false;
+              errorMsg = "American Express CVV must be 4 digits.";
+            } else if (cardType !== "American Express" && cvv.length !== 3) {
+              valid = false;
+              errorMsg = `${cardType} CVV must be 3 digits.`;
+            }
+          }
+        }
+        if (!valid) {
+          showError(errorMsg);
+          return;
+        }
+
+        // Success message
+        const status = document.getElementById("status-msg");
+        status.style.color = "green";
+        status.textContent = "Payment information valid!";
+        status.style.opacity = "1";
+        setTimeout(() => {
+          status.style.opacity = "0";
+          setTimeout(() => { status.textContent = ""; status.style.color = "red"; }, 500);
+        }, 3000);
+
+        // Collect food items
+        const foodItems = Array.from(document.querySelectorAll("#foodTable tbody tr")).map(row => {
+          const select = row.querySelector("select[name=food_select]");
+          const foodName = select ? select.value : row.cells[0].textContent;
+          const price = parseFloat(row.querySelector(".price-cell")?.textContent || row.cells[1].textContent) || 0;
+          const quantity = parseInt(row.querySelector("[name=food_quantity]").value, 10) || 0;
+          return { fid: foodOptions[foodName].fid, price, quantity };
+        });
+
+        // Send updated order
+        fetch("/api/edit_order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pickup_time: document.getElementById("pickup_time").value,
+            contents: foodItems,
+            card_type: cardType,
+            card_number: cardNumber,
+            cvv: cvv
+          }),
+        })
+          .then(res => res.json())
+          .then(data => {
+            if (data.success) {
+              window.location.href = "/home";
+            } else {
+              showError(data.message || "Failed to save order");
+            }
+          })
+          //  Handle fetch errors
+          .catch(err => {
+            console.error("Error saving order:", err);
+            showError("Server error saving order");
+          });
+      }
+    });
+  </script>
+</body>
+</html>
+
